@@ -1,18 +1,26 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard Penjualan</title>
 <style>
-body{font:14px system-ui,sans-serif;margin:16px;background:#f5f6f8;color:#1c2430}
-section{background:#fff;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
-table{border-collapse:collapse;width:100%;white-space:nowrap}
-th,td{padding:6px 10px;border-bottom:1px solid #e3e6ea;text-align:right}
-th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff}
-select,input,button{padding:6px;margin:0 8px 8px 0}
-.tab{background:#1c4e80;color:#fff;border:0;border-radius:6px}
-h2{font-size:15px;margin:0 0 8px}
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;font:14px system-ui,sans-serif;color:#eaf6f8;background:#06151d}
+header{height:220px;background:url(banner.jpg) center/cover,radial-gradient(circle at 68% 45%,#7ff3ee 0,#128c99 12%,#0a3a4a 35%,#06151d 75%)}
+nav{position:fixed;left:10px;top:236px;width:130px;background:#0a222d;border:1px solid #1d4452;border-radius:20px;padding:10px;z-index:3}
+nav a{display:block;color:#eaf6f8;text-decoration:none;padding:12px;border-radius:10px}nav a:hover{background:#14505c}
+main{margin-left:150px;padding:12px}h1{font:38px Georgia,serif;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+section,.card{background:linear-gradient(145deg,#0d2a37,#0a1d27);border:1px solid #24505e;border-radius:14px;padding:14px;margin:6px 0;overflow-x:auto}
+.card b{display:block;font-size:24px;margin:6px 0}.card{background:linear-gradient(160deg,#0b2533 55%,#17707c)}.card:last-child{background:linear-gradient(160deg,#3a3a38 45%,#b89470)}
+.bar{height:8px;border-radius:8px;background:#1b3b47;margin:4px 0 12px}.bar i{display:block;height:100%;border-radius:8px;background:#27a9b8}
+.donut{width:150px;height:150px;border-radius:50%;float:left;margin-right:16px;-webkit-mask:radial-gradient(transparent 52px,#000 53px);mask:radial-gradient(transparent 52px,#000 53px)}
+table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:7px 10px;border-bottom:1px solid #1d4452;text-align:right}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#0c2430}
+select,input,button{background:#0d2a37;color:#eaf6f8;border:1px solid #2b6370;border-radius:20px;padding:8px 12px;margin:0 8px 8px 0}
+footer{text-align:center;padding:40px;font:italic 18px Georgia,serif;background:repeating-radial-gradient(circle at 50% 160%,#06151d 0 18px,#0d3b49 19px 30px)}
+@media(max-width:700px){header{height:130px}nav{position:static;width:auto;display:flex;margin:8px}main{margin:0}}
 </style>
-<button class="tab">Penjualan</button> <span id="info"></span>
+<header></header><nav><a href="#top">📈 Penjualan</a><a href="#out">🏠 Ringkasan</a><a href="#detail">📋 Tabel</a></nav><main id="top"><h1>Sales Tracker</h1><p id="info"></p>
 <div id="login"><input id="pw" type="password" placeholder="Password"><button id="go">Masuk</button></div>
-<div id="filters"></div><div id="out"></div>
+<div id="filters"></div><div id="out"></div></main><footer>Close more. Grow stronger.</footer>
 <script>
 const $ = id => document.getElementById(id);
 const F = { month: ['Bulan', 'date'], store: ['Toko', 'store'], brand: ['Brand', 'brand'], type: ['Tipe', 'type'], paket: ['Paket', 'paket'] };
@@ -51,6 +59,33 @@ function daily(title, rows) {
     line('Total item type', a => known(a, 'type')), line('Total qty', (a, i) => st[i].qty),
     line('UPT', (a, i) => st[i].upt), line('ATV', (a, i) => st[i].atv)]);
 }
+const COL = ['#27a9b8', '#e3d2bd', '#d59a62', '#6f9fb0'];
+function group(rows, k) {
+  return uniq(rows.map(r => r[k])).map(n => [n, sum(rows.filter(r => r[k] === n), 'amt')]).sort((a, b) => b[1] - a[1]);
+}
+const bars = (title, list, max) => `<section><h2>${title}</h2>${list.map(([n, v], i) => `${esc(n)} <span style="float:right">${fmt(v)}</span><div class="bar"><i style="width:${max ? v / max * 100 : 0}%;background:${COL[i % 4]}"></i></div>`).join('')}</section>`;
+function overview(rows, months) {
+  const cur = sel.month || months[months.length - 1];
+  const d = new Date(cur + '-15'); d.setMonth(d.getMonth() - 1);
+  const prev = d.toISOString().slice(0, 7);
+  const base = D.rows.filter(r => Object.keys(F).every(k => k === 'month' || !sel[k] || val(r, k) === sel[k]));
+  const now = base.filter(r => r.date.startsWith(cur)), old = base.filter(r => r.date.startsWith(prev));
+  const a = stats(rows), total = (sel.store ? [sel.store] : Object.keys(D.targets.store)).reduce((t, n) => t + target('store', n, months), 0);
+  const diff = old.length ? (sum(now, 'amt') / sum(old, 'amt') - 1) * 100 : null;
+  const cards = [['📊 Total Penjualan', 'Rp' + fmt(a.amt), diff === null ? '' : `${diff >= 0 ? '↑' : '↓'} ${Math.abs(diff).toFixed(1)}% vs ${prev}`],
+    ['🎯 Target', total ? 'Rp' + fmt(total) : '-', ''], ['⭐ Achievement', total ? (a.amt / total * 100).toFixed(1) + '%' : '-', 'UPT ' + a.upt], ['🧾 ATV', a.atv, 'Qty ' + a.qty]];
+  let at = 0;
+  const pk = group(rows, 'paket'), stops = pk.map(([, v], i) => `${COL[i % 4]} ${at}% ${at += v / a.amt * 100}%`).join();
+  const weeks = list => [1, 2, 3, 4, 5].map(w => sum(list.filter(r => Math.ceil(r.date.slice(8) / 7) === w), 'amt'));
+  const series = [weeks(now), weeks(old)], max = Math.max(1, ...series.flat());
+  const line = (v, c) => `<polyline fill="none" stroke="${c}" stroke-width="3" points="${v.map((y, i) => `${20 + i * 70},${130 - y / max * 120}`).join(' ')}"/>`;
+  const brands = group(rows, 'brand'), stores = group(rows, 'store').slice(0, 3);
+  return `<div class="grid">${cards.map(c => `<div class="card">${c[0]}<b>${c[1]}</b>${c[2]}</div>`).join('')}</div><div class="grid two">
+${bars('Penjualan per Brand', brands, brands[0]?.[1])}
+<section><h2>Komposisi Paket</h2><div class="donut" style="background:conic-gradient(${stops || '#1b3b47 0 100%'})"></div>${pk.map(([n, v], i) => `<p style="color:${COL[i % 4]}">● ${esc(n)} ${a.amt ? Math.round(v / a.amt * 100) : 0}%</p>`).join('')}</section>
+<section><h2>Tren Mingguan</h2><span style="color:${COL[0]}">● ${cur}</span> <span style="color:${COL[2]}">● ${prev}</span><svg viewBox="0 0 320 150" width="100%">${line(series[0], COL[0])}${line(series[1], COL[2])}${[1, 2, 3, 4, 5].map(w => `<text x="${w * 70 - 65}" y="147" fill="#9fc" font-size="11">Mg ${w}</text>`).join('')}</svg></section>
+${bars('Top 3 Toko', stores, stores[0]?.[1])}</div><div id="detail"></div>`;
+}
 function render() {
   const keys = Object.keys(F);
   $('filters').innerHTML = keys.map(k => {
@@ -62,7 +97,7 @@ function render() {
   const months = sel.month ? [sel.month] : uniq(D.rows.map(r => r.date.slice(0, 7)));
   const est = months.some(m => !Object.values(D.targets.store).some(t => m in t));
   const stores = uniq(rows.map(r => r.store)), days = uniq(rows.map(r => r.date));
-  $('out').innerHTML =
+  $('out').innerHTML = overview(rows, months) +
     (est ? '<p>⚠️ Target untuk periode ini belum ada di sheet; dipakai target bulan yang sama dari sheet Target sebagai pembanding.</p>' : '') +
     (sel.brand || sel.type || sel.paket ? '<p>Achievement di bawah = kontribusi filter produk terhadap target total.</p>' : '') +
     summary('store', 'Toko', rows, months) + summary('staff', 'Staff', rows, months) +
