@@ -21,7 +21,7 @@ export function parse(XLSX, buf) {
   const rows = [];
   s.slice(1).forEach((r, i) => {
     const date = ym(r[c.date]), amt = num(r[c.amt]), qty = num(r[c.qty]);
-    if (!date || (!amt && !qty)) return;
+    if (!date || date < '2027-01-01' || (!amt && !qty)) return;
     rows.push({ date, amt, qty, staff: title(r[c.staff]), store: storeName(r[c.store]),
       brand: txt(r[c.brand]) || '(kosong)', type: title(r[c.brand + 1]) || '(kosong)',
       paket: txt(r[c.paket]) || '(kosong)', po: c.po >= 0 && txt(r[c.po]) ? txt(r[c.po]) : 'baris' + i });
