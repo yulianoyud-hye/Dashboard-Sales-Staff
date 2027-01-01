@@ -46,5 +46,20 @@ export function parse(XLSX, buf) {
     const count = Object.values(pics).filter(p => p === pics[n]).length;
     for (const m in t) if (!t[m]) t[m] = Math.round((targets.staff[pics[n]]?.[m] || 0) / count);
   }
-  return { rows, targets };
+  return { rows, targets, pics };
+}
+
+// Mengembalikan 'Admin', nama staff, atau null bila login salah
+export function login(user, pw, users, adminPw) {
+  const name = key(user) === 'arif' ? 'arief' : key(user);
+  if (name === 'admin') return adminPw && pw === adminPw ? 'Admin' : null;
+  const found = Object.keys(users).find(n => key(n) === name);
+  return found && users[found] && pw === users[found] ? title(found) : null;
+}
+// Staff hanya menerima baris miliknya, target dirinya, dan target toko yang ia pegang
+export function scope({ rows, targets, pics }, who) {
+  if (who === 'Admin') return { rows, targets, who };
+  const own = (o, f) => Object.fromEntries(Object.entries(o).filter(([n]) => f(n)));
+  return { who, rows: rows.filter(r => r.staff === who),
+    targets: { staff: own(targets.staff, n => n === who), store: own(targets.store, n => pics[n] === who) } };
 }
