@@ -17,9 +17,23 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 select,input,button{background:#0d2a37;color:#eaf6f8;border:1px solid #2b6370;border-radius:20px;padding:8px 12px;margin:0 8px 8px 0}
 footer{text-align:center;padding:40px;font:italic 18px Georgia,serif;background:repeating-radial-gradient(circle at 50% 160%,#06151d 0 18px,#0d3b49 19px 30px)}
 @media(max-width:700px){header{height:130px}nav{position:static;width:auto;display:flex;margin:8px}main{margin:0}}
+#login{position:fixed;inset:0;z-index:20;display:flex;justify-content:flex-end;align-items:center;padding:24px 4vw;overflow:auto;background:url(login.jpg) center/cover,repeating-linear-gradient(0deg,#ffffff0a 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,#ffffff0a 0 1px,transparent 1px 44px),#05060a}
+#login[hidden]{display:none}
+.box{width:min(400px,100%);margin:auto 0 auto auto;padding:40px 34px;border:1px solid #34363f;border-right-color:#c8a06c;border-radius:18px;background:linear-gradient(160deg,#171a23,#0a0c11 55%);box-shadow:0 20px 60px #000c;text-align:center}
+.box label{display:block;text-align:left;margin:18px 0 6px;color:#c9ccd3}
+.box select,.box input{width:100%;margin:0;padding:14px;border-radius:8px;background:#11141b;border:1px solid #30333d}
+.pass{position:relative}.pass input{padding-right:52px}.pass button{position:absolute;right:6px;top:6px;margin:0;border:0;background:none}
+#go{width:100%;margin:28px 0 0;padding:14px;border:0;border-radius:8px;background:linear-gradient(#d6ad77,#a98255);color:#14100a;font-weight:600;cursor:pointer}
+#err{color:#ff9c8f;min-height:18px}
+@media(max-width:700px){.box{margin:auto}}
 </style>
 <header></header><nav><a href="#" data-v="beranda">🏠 Beranda</a><a href="#" data-v="penjualan">📈 Penjualan</a><a href="#" data-v="staff">👤 Detail Staff</a></nav><main id="top"><h1>Sales Tracker</h1><p id="info"></p>
-<div id="login"><select id="user"><option value="">Pilih nama</option><option>Thalia</option><option>Raka</option><option>Arif</option><option>Dede</option><option>Novian</option><option>Sharon</option><option>Admin</option></select><input id="pw" type="password" placeholder="Password"><button id="go">Masuk</button></div>
+<div id="login"><div class="box">
+<svg width="80" height="80" viewBox="0 0 80 80" fill="none" stroke="#c8a06c" stroke-width="3" stroke-linecap="round"><circle cx="40" cy="40" r="36"/><path d="M24 54V42M40 54V32M56 54V24"/></svg>
+<h1>Selamat datang</h1>
+<label for="user">Nama</label><select id="user"><option value="">Pilih nama</option><option>Thalia</option><option>Raka</option><option>Arif</option><option>Dede</option><option>Novian</option><option>Sharon</option><option>Admin</option></select>
+<label for="pw">Password</label><div class="pass"><input id="pw" type="password" placeholder="Masukkan password"><button id="eye" type="button" aria-label="Lihat password">👁</button></div>
+<button id="go">Masuk →</button><p id="err"></p></div></div>
 <div id="filters"></div><div id="out"></div></main><footer>Close more. Grow stronger.</footer>
 <script>
 const $ = id => document.getElementById(id);
@@ -145,11 +159,12 @@ async function load() {
     if (!D) sel.month = uniq(j.rows.map(x => x.date.slice(0, 7))).pop();
     D = j; $('login').hidden = true; render();
     $('info').innerHTML = esc(j.who) + ' · File diubah: ' + new Date(j.updated).toLocaleString('id-ID') + ' <button onclick="location.reload()">Keluar</button>';
-  } catch (e) { $('info').textContent = 'Gagal memuat: ' + e.message; }
+  } catch (e) { $('info').textContent = 'Gagal memuat: ' + e.message; $('err').textContent = e.message; }
 }
 $('go').onclick = () => { user = $('user').value.trim(); pw = $('pw').value; load(); };
 document.querySelector('nav').onclick = e => { const v = e.target.dataset.v; if (!v) return; e.preventDefault(); view = v; if (D) render(); };
 $('pw').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+$('eye').onclick = () => { $('pw').type = $('pw').type === 'password' ? 'text' : 'password'; };
 $('filters').onchange = e => { const k = e.target.dataset.k; sel[k] = e.target.value; if (k === 'brand') sel.type = sel.paket = ''; render(); };
 setInterval(() => D && load(), 60000);
 </script></html>
