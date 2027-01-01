@@ -19,7 +19,7 @@ footer{text-align:center;padding:40px;font:italic 18px Georgia,serif;background:
 @media(max-width:700px){header{height:130px}nav{position:static;width:auto;display:flex;margin:8px}main{margin:0}}
 </style>
 <header></header><nav><a href="#" data-v="beranda">🏠 Beranda</a><a href="#" data-v="penjualan">📈 Penjualan</a><a href="#" data-v="staff">👤 Detail Staff</a></nav><main id="top"><h1>Sales Tracker</h1><p id="info"></p>
-<div id="login"><input id="user" placeholder="Nama"><input id="pw" type="password" placeholder="Password"><button id="go">Masuk</button></div>
+<div id="login"><select id="user"><option value="">Pilih nama</option><option>Thalia</option><option>Raka</option><option>Arif</option><option>Dede</option><option>Novian</option><option>Sharon</option><option>Admin</option></select><input id="pw" type="password" placeholder="Password"><button id="go">Masuk</button></div>
 <div id="filters"></div><div id="out"></div></main><footer>Close more. Grow stronger.</footer>
 <script>
 const $ = id => document.getElementById(id);
@@ -149,6 +149,7 @@ async function load() {
 }
 $('go').onclick = () => { user = $('user').value.trim(); pw = $('pw').value; load(); };
 document.querySelector('nav').onclick = e => { const v = e.target.dataset.v; if (!v) return; e.preventDefault(); view = v; if (D) render(); };
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
 $('filters').onchange = e => { const k = e.target.dataset.k; sel[k] = e.target.value; if (k === 'brand') sel.type = sel.paket = ''; render(); };
 setInterval(() => D && load(), 60000);
 </script></html>
