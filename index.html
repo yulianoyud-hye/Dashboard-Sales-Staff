@@ -1,0 +1,90 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Penjualan</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:16px;background:#f5f6f8;color:#1c2430}
+section{background:#fff;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{padding:6px 10px;border-bottom:1px solid #e3e6ea;text-align:right}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff}
+select,input,button{padding:6px;margin:0 8px 8px 0}
+.tab{background:#1c4e80;color:#fff;border:0;border-radius:6px}
+h2{font-size:15px;margin:0 0 8px}
+</style>
+<button class="tab">Penjualan</button> <span id="info"></span>
+<div id="login"><input id="pw" type="password" placeholder="Password"><button id="go">Masuk</button></div>
+<div id="filters"></div><div id="out"></div>
+<script>
+const $ = id => document.getElementById(id);
+const F = { month: ['Bulan', 'date'], store: ['Toko', 'store'], brand: ['Brand', 'brand'], type: ['Tipe', 'type'], paket: ['Paket', 'paket'] };
+const sel = {}; let D, pw = '';
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+const fmt = n => Math.round(n).toLocaleString('id-ID');
+const uniq = a => [...new Set(a)].sort();
+const sum = (a, k) => a.reduce((t, r) => t + r[k], 0);
+const val = (r, k) => k === 'month' ? r.date.slice(0, 7) : r[F[k][1]];
+function stats(a) {
+  const trx = new Set(a.filter(r => r.amt > 0).map(r => r.po)).size, amt = sum(a, 'amt'), qty = sum(a, 'qty');
+  return { amt, qty, upt: trx ? (qty / trx).toFixed(2) : '-', atv: trx ? fmt(amt / trx) : '-' };
+}
+const table = (title, head, body) => `<section><h2>${title}</h2><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></section>`;
+
+function target(kind, name, months) {
+  const t = D.targets[kind][name]; if (!t) return 0;
+  return months.reduce((s, m) => s + (t[m] ?? t[Object.keys(t).find(k => k.slice(5) === m.slice(5))] ?? 0), 0);
+}
+function summary(kind, label, rows, months) {
+  let names = uniq([...rows.map(r => r[kind]), ...Object.keys(D.targets[kind])]);
+  if (kind === 'store' && sel.store) names = [sel.store];
+  if (kind === 'staff' && sel.store) names = uniq(rows.map(r => r.staff));
+  const line = (name, a, t) => { const s = stats(a); return [name, fmt(s.amt), t ? fmt(t) : '-', t ? (s.amt / t * 100).toFixed(1) + '%' : '-', fmt(s.qty), s.upt, s.atv]; };
+  const body = names.map(n => line(n, rows.filter(r => r[kind] === n), target(kind, n, months)));
+  const total = names.reduce((s, n) => s + target(kind, n, months), 0);
+  body.push(line('TOTAL', rows, total));
+  return table('Penjualan vs target per ' + label, [label, 'Penjualan', 'Target', 'Achievement', 'Qty', 'UPT', 'ATV'], body);
+}
+function daily(title, rows) {
+  const days = uniq(rows.map(r => r.date)), groups = days.map(d => rows.filter(r => r.date === d)), st = groups.map(stats);
+  const known = (a, k) => new Set(a.map(r => r[k]).filter(v => v !== '(kosong)')).size;
+  const line = (n, f) => [n, ...groups.map(f)];
+  return table(title, ['Metrik', ...days.map(d => d.slice(8) + '/' + d.slice(5, 7))], [
+    line('Total amount', (a, i) => fmt(st[i].amt)), line('Total brand', a => known(a, 'brand')),
+    line('Total item type', a => known(a, 'type')), line('Total qty', (a, i) => st[i].qty),
+    line('UPT', (a, i) => st[i].upt), line('ATV', (a, i) => st[i].atv)]);
+}
+function render() {
+  const keys = Object.keys(F);
+  $('filters').innerHTML = keys.map(k => {
+    const base = k === 'type' || k === 'paket' ? D.rows.filter(r => !sel.brand || r.brand === sel.brand) : D.rows;
+    const opts = uniq([...base.map(r => val(r, k)), ...(k === 'store' ? Object.keys(D.targets.store) : [])]);
+    return `<label>${F[k][0]} <select data-k="${k}"><option value="">Semua</option>${opts.map(o => `<option ${o === sel[k] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  }).join('');
+  const rows = D.rows.filter(r => keys.every(k => !sel[k] || val(r, k) === sel[k]));
+  const months = sel.month ? [sel.month] : uniq(D.rows.map(r => r.date.slice(0, 7)));
+  const est = months.some(m => !Object.values(D.targets.store).some(t => m in t));
+  const stores = uniq(rows.map(r => r.store)), days = uniq(rows.map(r => r.date));
+  $('out').innerHTML =
+    (est ? '<p>⚠️ Target untuk periode ini belum ada di sheet; dipakai target bulan yang sama dari sheet Target sebagai pembanding.</p>' : '') +
+    (sel.brand || sel.type || sel.paket ? '<p>Achievement di bawah = kontribusi filter produk terhadap target total.</p>' : '') +
+    summary('store', 'Toko', rows, months) + summary('staff', 'Staff', rows, months) +
+    table('Penjualan per tipe di tiap toko', ['Brand / Tipe', ...stores, 'Total', 'Qty', 'UPT', 'ATV'],
+      uniq(rows.map(r => r.brand + ' / ' + r.type)).map(n => {
+        const a = rows.filter(r => r.brand + ' / ' + r.type === n), s = stats(a);
+        return [n, ...stores.map(x => fmt(sum(a.filter(r => r.store === x), 'amt'))), fmt(s.amt), s.qty, s.upt, s.atv];
+      })) +
+    table('Amount harian per toko', ['Toko', ...days.map(d => d.slice(8) + '/' + d.slice(5, 7))],
+      stores.map(x => [x, ...days.map(d => fmt(sum(rows.filter(r => r.store === x && r.date === d), 'amt')))])) +
+    daily('Harian: ' + esc(sel.store || 'semua toko'), rows);
+}
+async function load() {
+  try {
+    const r = await fetch('/api/data', { headers: { 'x-password': encodeURIComponent(pw) } }), j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    if (!D) sel.month = uniq(j.rows.map(x => x.date.slice(0, 7))).pop();
+    D = j; $('login').hidden = true; render();
+    $('info').textContent = 'File diubah: ' + new Date(j.updated).toLocaleString('id-ID');
+  } catch (e) { $('info').textContent = 'Gagal memuat: ' + e.message; }
+}
+$('go').onclick = () => { pw = $('pw').value; load(); };
+$('filters').onchange = e => { const k = e.target.dataset.k; sel[k] = e.target.value; if (k === 'brand') sel.type = sel.paket = ''; render(); };
+setInterval(() => D && load(), 60000);
+</script></html>
