@@ -108,6 +108,11 @@ function staffView(rows, months) {
     table('Rincian transaksi', ['Tanggal', 'Staff', 'Toko', 'Brand', 'Tipe', 'Paket', 'Qty', 'Amount'], list.map(r => [r.date, r.staff, r.store, r.brand, r.type, r.paket, r.qty, fmt(r.amt)]));
 }
 function render() {
+  if (!D.rows.length) {
+    $('filters').innerHTML = '';
+    $('out').innerHTML = '<section><h2>Belum ada penjualan 2027</h2>Data akan muncul otomatis setelah transaksi bertanggal 2027 diisi di file Drive.</section>';
+    return;
+  }
   const keys = V[view];
   $('filters').innerHTML = keys.map(k => {
     const base = k === 'type' || k === 'paket' ? D.rows.filter(r => !sel.brand || r.brand === sel.brand) : D.rows;
