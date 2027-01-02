@@ -39,7 +39,7 @@ footer{text-align:center;padding:40px;font:italic 18px Georgia,serif;background:
 const $ = id => document.getElementById(id);
 const F = { month: ['Bulan', 'date'], store: ['Toko', 'store'], brand: ['Brand', 'brand'], type: ['Tipe', 'type'], paket: ['Paket', 'paket'] };
 F.staff = ['Staff', 'staff'];
-const V = { beranda: [], penjualan: ['month', 'store', 'brand', 'type', 'paket'], staff: ['month', 'staff', 'store'] };
+const V = { beranda: ['month', 'store', 'brand', 'type', 'paket'], penjualan: ['month', 'store', 'brand', 'type', 'paket'], staff: ['month', 'staff', 'store'] };
 const sel = {}; let D, user = '', pw = '', view = 'beranda';
 const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 const fmt = n => Math.round(n).toLocaleString('id-ID');
@@ -100,19 +100,10 @@ function overview(rows, months) {
   return `<div class="grid">${cards.map(c => `<div class="card">${c[0]}<b>${c[1]}</b>${c[2]}</div>`).join('')}</div><div class="grid two">
 ${bars('Penjualan per Brand', brands, brands[0]?.[1])}
 <section><h2>Komposisi Paket</h2><div class="donut" style="background:conic-gradient(${stops || '#1b3b47 0 100%'})"></div>${pk.map(([n, v], i) => `<p style="color:${COL[i % 4]}">● ${esc(n)} ${a.amt ? Math.round(v / a.amt * 100) : 0}%</p>`).join('')}</section>
-<section><h2>Tren Mingguan</h2><span style="color:${COL[0]}">● ${cur}</span> <span style="color:${COL[2]}">● ${prev}</span><svg viewBox="0 0 320 150" width="100%">${line(series[0], COL[0])}${line(series[1], COL[2])}${[1, 2, 3, 4, 5].map(w => `<text x="${w * 70 - 65}" y="147" fill="#9fc" font-size="11">Mg ${w}</text>`).join('')}</svg></section>
+<section><h2>Tren Mingguan</h2><span style="color:${COL[0]}">● ${cur}</span> ${old.length ? `<span style="color:${COL[2]}">● ${prev}</span>` : ''}<svg viewBox="0 0 320 150" width="100%">${line(series[0], COL[0])}${old.length ? line(series[1], COL[2]) : ''}${[1, 2, 3, 4, 5].map(w => `<text x="${w * 70 - 65}" y="147" fill="#9fc" font-size="11">Mg ${w}</text>`).join('')}</svg></section>
 ${bars('Top 3 Toko', stores, stores[0]?.[1])}</div><div id="detail"></div>`;
 }
 const cardRow = list => `<div class="grid">${list.map(([t, v, n]) => `<div class="card">${t}<b>${v}</b>${n || ''}</div>`).join('')}</div>`;
-function home() {
-  const all = D.rows, months = uniq(all.map(r => r.date.slice(0, 7))), m = months[months.length - 1];
-  const day = uniq(all.map(r => r.date)).pop(), inMonth = all.filter(r => r.date.startsWith(m));
-  const rp = a => 'Rp' + fmt(sum(a, 'amt')), s = stats(all);
-  return cardRow([['💰 Total semua penjualan', rp(all), months[0] + ' s/d ' + m], ['📅 Bulan ' + m, rp(inMonth), 'Qty ' + sum(inMonth, 'qty')],
-    ['🕒 Hari data terakhir', rp(all.filter(r => r.date === day)), day], ['🧾 ATV', s.atv, 'UPT ' + s.upt]]) +
-    table('Total per bulan', ['Bulan', 'Penjualan', 'Qty', 'UPT', 'ATV'], months.map(x => { const a = all.filter(r => r.date.startsWith(x)), t = stats(a); return [x, fmt(t.amt), t.qty, t.upt, t.atv]; })) +
-    '<div class="grid two">' + ['store', 'staff', 'brand'].map(k => { const g = group(all, k); return bars('Total per ' + F[k][0], g, g[0]?.[1]); }).join('') + '</div>';
-}
 function staffView(rows, months) {
   const list = [...rows].sort((a, b) => b.date.localeCompare(a.date));
   const days = uniq(rows.map(r => r.date));
@@ -136,7 +127,7 @@ function render() {
   const rows = D.rows.filter(r => keys.every(k => !sel[k] || val(r, k) === sel[k]));
   const months = sel.month ? [sel.month] : uniq(D.rows.map(r => r.date.slice(0, 7)));
   const est = months.some(m => !Object.values(D.targets.store).some(t => m in t));
-  if (view === 'beranda') return void ($('out').innerHTML = home());
+  if (view === 'beranda') return void ($('out').innerHTML = overview(rows, months));
   if (view === 'staff') return void ($('out').innerHTML = (est ? '<p>⚠️ Target pembanding memakai bulan yang sama dari sheet Target.</p>' : '') + (sel.store ? '<p>Achievement = kontribusi di toko terpilih terhadap target penuh staff.</p>' : '') + staffView(rows, months));
   const stores = uniq(rows.map(r => r.store)), days = uniq(rows.map(r => r.date));
   $('out').innerHTML = overview(rows, months) +
